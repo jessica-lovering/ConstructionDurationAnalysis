@@ -1,4 +1,4 @@
-setwd("~/Documents/Analysis/Duration_Analysis")
+
 
 library(dplyr)
 library(ggplot2)
@@ -8,7 +8,7 @@ library(glmnet)
 library(rpart)
 library(rpart.plot)
 
-data <-read.csv('cleandata03-03.csv')
+data <-read.csv('data/cleandata03-03.csv')
 
 df2 <- data %>%
   filter(Multi_Acc >= 2)
