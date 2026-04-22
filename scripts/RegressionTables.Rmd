@@ -1,0 +1,161 @@
+---
+title: "Regressions"
+author: "Jessica Lovering"
+date: "`r Sys.Date()`"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+
+library(tidyverse)
+library(modelsummary)
+library(fixest)
+library(stargazer)
+library(readxl)
+```
+
+## R Markdown
+
+
+
+```{r OLS}
+df <-read_excel('model1.xls')
+df <- df %>%
+  mutate(Type = if_else(Type %in% c("PWR", "BWR", "GCR", "LWGR","PHWR"),
+                        Type,
+                        "Other"))
+
+#df <- df %>%
+# mutate(across(c(TPES1yrCAGR,TPES5yrCAGR), as.numeric))
+df$Designer <- relevel(factor(df$Designer), ref = "RU")
+df$Type <- relevel(factor(df$Type), ref = "Other")
+
+
+#df$Multi_Acc <- df$Multi_Acc^2.
+
+model1 <- lm(GridDur ~ ., data = df)
+summary(model1)
+
+```
+
+
+```{r OLS w/ Energy}
+df <-read_excel('model2.xls')
+df <- df %>%
+  mutate(Type = if_else(Type %in% c("PWR", "BWR", "LWGR","PHWR"),
+                        Type,
+                        "Other"))
+
+df <- df %>%
+ mutate(across(c(TPES1yrCAGR,TPES5yrCAGR), as.numeric))
+df$Designer <- relevel(factor(df$Designer), ref = "RU")
+df$Type <- relevel(factor(df$Type), ref = "Other")
+#df$Region <- relevel(factor(df$Region), ref = "LA")
+
+#df$Multi_Acc <- df$Multi_Acc^2.
+
+model2 <- lm(GridDur ~ ., data = df)
+summary(model2)
+
+```
+
+```{r OLS w/ Electricity}
+df <-read_excel('model3.xls')
+df <- df %>%
+  mutate(Type = if_else(Type %in% c("PWR", "BWR", "LWGR","PHWR"),
+                        Type,
+                        "Other"))
+
+df <- df %>%
+ mutate(across(c(Elec1yrCAGR,Elec5yrCAGR), as.numeric))
+df$Designer <- relevel(factor(df$Designer), ref = "RU")
+df$Type <- relevel(factor(df$Type), ref = "Other")
+#df$Region <- relevel(factor(df$Region), ref = "LA")
+
+#df$Multi_Acc <- df$Multi_Acc^2.
+
+model3 <- lm(GridDur ~ ., data = df)
+summary(model3)
+
+```
+
+
+```{r OLS w/ Fixed Effects}
+df <-read_excel('modelFE.xls')
+df <- df %>%
+  mutate(Type = if_else(Type %in% c("PWR", "BWR", "GCR", "LWGR","PHWR"),
+                        Type,
+                        "Other"))
+
+df$Designer <- relevel(factor(df$Designer), ref = "RU")
+df$Type <- relevel(factor(df$Type), ref = "Other")
+
+#df <- df %>%
+# mutate(across(c(TPES1yrCAGR,TPES5yrCAGR), as.numeric))
+
+# Identify predictors (exclude dependent variable and fixed effects)
+predictors <- setdiff(names(df), c("GridDur", "Country", "ConstYr"))
+
+# Build formula
+fml <- as.formula(
+  paste("GridDur ~", paste(predictors, collapse = " + "), "| Country + ConstYr")
+)
+
+# Run fixed-effects regression
+modelFE <- feols(fml, data = df)
+summary(modelFE)
+
+```
+
+```{r OLS w/ Fixed Effects, just country}
+df <-read_excel('modelFE.xls')
+df <- df %>%
+  mutate(Type = if_else(Type %in% c("PWR", "BWR", "GCR", "LWGR","PHWR"),
+                        Type,
+                        "Other"))
+
+df$Designer <- relevel(factor(df$Designer), ref = "RU")
+df$Type <- relevel(factor(df$Type), ref = "Other")
+
+#df <- df %>%
+# mutate(across(c(TPES1yrCAGR,TPES5yrCAGR), as.numeric))
+
+# Identify predictors (exclude dependent variable and fixed effects)
+predictors <- setdiff(names(df), c("GridDur", "Country"))
+
+# Build formula
+fml <- as.formula(
+  paste("GridDur ~", paste(predictors, collapse = " + "), "| Country ")
+)
+
+# Run fixed-effects regression
+modelFEcountry <- feols(fml, data = df)
+summary(modelFEcountry)
+
+```
+
+## Including Plots
+
+
+```{r table, echo=FALSE}
+modelsummary(
+  list("Base" = model1,
+       "Energy" = model2,
+       "Electric" = model3,
+       "FE" = modelFE),
+  stars = TRUE,
+  statistic = "({std.error})",
+  gof_omit = "IC|Log|Adj"
+)
+
+options(modelsummary_format_numeric_latex = "plain")
+modelsummary(
+  list(model1,model2,model3,modelFE),
+  output = "latex",
+  fmt = 3,
+  siunitx = FALSE
+)
+```
+
+Note that the `echo = FALSE` parameter was added to the code chunk to prevent printing of the R code that generated the plot.
